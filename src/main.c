@@ -16,7 +16,7 @@ void createGlider(Cell cells[ROWS][COLS], int x, int y)
 }
 int main(void) {
 
-	useconds_t micro_s = 500000; // 500ms delay per frame
+	useconds_t micro_s = 250000; // 500ms delay per frame
 	createGlider(cells, 5, 5);
 	
 	printf("\e[2J");
