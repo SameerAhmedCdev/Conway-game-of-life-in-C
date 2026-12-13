@@ -6,80 +6,74 @@
 
 int jobCount = -1;
 
-int main() {
+void createGlider(Cell cells[ROWS][COLS], int x, int y)
+{
+		cells[y - 1][x].state 			= Alive;
+		cells[y][x + 1].state 			= Alive;
+		cells[y + 1][x].state 			= Alive;
+		cells[y + 1][x + 1].state 		= Alive;
+		cells[y + 1][x - 1].state 		= Alive;
+}
+int main(void) {
 
-	useconds_t micro_s = 500000;
-
-	int x = 5;
-	int y = 5;
-
-	/* Glider  */	
-		cells[(y - 1)][x].state 	= Alive;
-		cells[y][x + 1].state 		= Alive;
-		cells[(y + 1)][x + 1].state 	= Alive;
-		cells[(y + 1)][x].state 	= Alive;
-		cells[(y + 1)][x - 1].state 	= Alive;
-	/* End Glider  */	
-		cells[0][x].state 		= Alive;
-		cells[1][x].state 		= Alive;    		
-		cells[2][x].state 		= Alive;	
+	useconds_t micro_s = 500000; // 500ms delay per frame
+	createGlider(cells, 5, 5);
 	
-	
-
-
-
-
-	while(1)  {
-		printf("\e[2J");
+	printf("\e[2J");
+	while(1)  
+	{
 		perform_jobs();
+		update();
 		draw();
 		usleep(micro_s);
 	}
 	return 0;
 }
 
+void draw(void)
+{
+	for (int y = 0; y < ROWS; y++)
+	{
+		for (int x = 0; x < COLS; x++)
+		{
+			Cell cell = cells[y][x];
+			printf("\e[%d;%dH", y, x);
+			if(cell.state == Alive)
+				printf("1");
+			else
+				printf(".");
+		}
+		putchar('\n');
+	}
 
+}
 
-void draw() {
-
+void update(void) {
 	for(int y = 0; y < ROWS; y++) {
 		for(int x = 0; x < COLS; x++) {
 			Cell *cell = (Cell*) &cells[y][x];
-			int aliveNeighbours = alive_neighbours(x, y);
-			cell->alive_neighbours = aliveNeighbours;
-			if(cell->state == Alive) {
-				printf("1");
-			}
-			else
-				printf(" ");
-			printf(" ");
+			cell->alive_neighbours = alive_neighbours(x, y);
 			create_job_for(cell, x, y);
 		} 
-		putchar('\n');
 	}
 }
+
 void create_job_for(Cell *cell,int x, int y) {
+	CellJob job = {x, y};
 	if(cell->state == Alive) {
-	if(cell->alive_neighbours < 2 || cell->alive_neighbours > 3) {
-			CellJob job = {
-				.x = x,
-				.y = y,
-				.job = Kill,
-			};
-			insert_job(job);
+		if(cell->alive_neighbours < 2 || cell->alive_neighbours > 3) {
+				job.job = Kill,
+				insert_job(job);
 		}
 			
 	} 
 	else if(cell->alive_neighbours == 3) {
-			CellJob job = {
-				.x = x,
-				.y = y,
-				.job = Birth,
-			};
-			insert_job(job);
+				job.job = Birth,
+				insert_job(job);
 	}
+	
 }
-void perform_jobs() {
+void perform_jobs(void) {
 	while(jobCount >= 0) {
 		CellJob job = jobs[jobCount--];
 		if(job.job == Kill) {
@@ -93,45 +87,39 @@ void perform_jobs() {
 int alive_neighbours(int x, int y) {
 	int count = 0;
 
-	/*  pos = (N * y) + x */
-	/*  t_ = top */
-	/*  m_ = mid */
-	/*  b_ = bot */
-
-
-	Point t_leftDiagonal 	= {.x = x - 1,.y = y - 1};
-	Point t_up 		= {.x = x,.y = y - 1};
-	Point t_rightDiagonal   = {.x = x + 1,.y = y - 1};
-	Point m_left 		= {.x = x - 1,.y = y};
-	Point m_right 		= {.x = x + 1,.y = y};
-	Point b_leftDiagonal 	= {.x = x - 1,.y = y + 1};
-	Point b_down 		= {.x = x,.y = y + 1};
-	Point b_rightDiagonal	= {.x = x + 1,.y = y + 1};
-
-
-	Point moore_neighbours[8] = {
-			t_leftDiagonal, 
-			t_up, 
-			t_rightDiagonal, 
-
-			m_left, 
-			m_right, 
-
-			b_leftDiagonal,
-			b_down,
-		       	b_rightDiagonal,
-		};
-
-
-	for(int i = 0; i < 8; i++) {
-		Point neighbour = moore_neighbours[i];
-		if(is_within_bounds(neighbour)) {
-			if(cells[neighbour.y][neighbour.x].state == Alive) 
-				count++;
-		}
+	if(validate_position_and_status(y - 1, x - 1))
+	{
+		count++;
 	}
-
-
+	if(validate_position_and_status(y - 1, x))
+	{
+		count++;
+	}
+	if(validate_position_and_status(y - 1, x + 1))
+	{
+		count++;
+	}
+	if(validate_position_and_status(y, x - 1))
+	{
+		count++;
+	}
+	if(validate_position_and_status(y, x + 1))
+	{
+		count++;
+	}
+	if(validate_position_and_status(y + 1, x - 1))
+	{
+		count++;
+	}
+	if(validate_position_and_status(y + 1, x))
+	{
+		count++;
+	}
+	if(validate_position_and_status(y + 1, x + 1))
+	{
+		count++;
+	}
+	
 	return count;
 }
 
@@ -139,9 +127,17 @@ void insert_job(CellJob job) {
 	jobs[++jobCount] = job;
 }
 
-int is_within_bounds(Point p) {
-	if(0 <= p.x && p.x <= COLS)
-		if(0 <= p.y && p.y <= ROWS)
+int is_within_bounds(int x, int y) {
+	if(0 <= x && x < COLS)
+		if(0 <= y && y < ROWS)
+			return 1;
+	return 0;
+}
+
+int validate_position_and_status(int y, int x)
+{
+	if(is_within_bounds(x, y))
+		if(cells[y][x].state == Alive)
 			return 1;
 	return 0;
 }

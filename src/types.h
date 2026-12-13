@@ -8,7 +8,6 @@
 
 typedef enum {Alive = 1, Dead = 0} State;
 typedef enum {Kill , Birth} Job;
-typedef struct { size_t x,y;} Point;
 
 typedef struct {
 	size_t x,y;
